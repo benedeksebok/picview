@@ -1,0 +1,4 @@
+# Build-környezet: a futtatási függőségeket és a PyInstallert is telepíti.
+# Telepítés: .venv/bin/python -m pip install -r requirements-build.txt
+-r requirements.txt
+PyInstaller==6.22.3
