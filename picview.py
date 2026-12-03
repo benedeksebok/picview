@@ -962,7 +962,6 @@ class Main(QMainWindow):
         self.preview_path = None
         self.preview_pm0 = QPixmap()
         self.preview_rot = 0
-        self._full = False
         self.resize(1280, 800)
         g = parse_ints(cfg("ui/win", ""), 4, positive=False)
         if g and g[2] > 300 and g[3] > 200:
@@ -1087,10 +1086,13 @@ class Main(QMainWindow):
             ("newdir", "Új mappa…", [QKeySequence("Ctrl+Shift+N")], lambda: self.new_folder()),
             ("switch", "Váltás a panelek között", [QKeySequence("Tab"), QKeySequence("Shift+Tab")],
              lambda: self.switch_panel()),
-            ("full", "Teljes képernyő", [QKeySequence("P")], self.toggle_full),
+            ("full", "Teljes képernyő", [QKeySequence("F")], self.toggle_full),
             ("esc", "Előnézet visszaállítása", [QKeySequence("Escape")], lambda: self.set_pmax(False))]
         for key, text, keys, fn in specs:
             a = QAction(text, self)
+            if key == "full":
+                a.setCheckable(True)
+                a.setChecked(self.isFullScreen())
             a.setShortcuts(keys)
             a.setMenuRole(QAction.NoRole)
             a.triggered.connect(lambda _=False, f=fn: f())
@@ -1098,7 +1100,7 @@ class Main(QMainWindow):
         # be/kikapcsolható panel-műveletek
         for key, text, seq, fn in [("tree", "Mappafa", "Ctrl+1", self.toggle_tree),
                                    ("list", "Indexképek", "Ctrl+2", self.toggle_list),
-                                   ("pmax", "Előnézet teljes ablakban", "F", self.set_pmax),
+                                   ("pmax", "Előnézet teljes ablakban", "P", self.set_pmax),
                                    ("nav", "Navigációs panel", "W", self.toggle_nav_panel)]:
             a = QAction(text, self)
             a.setCheckable(True)
@@ -1115,6 +1117,7 @@ class Main(QMainWindow):
         tb = self.addToolBar("Fő")
         tb.setMovable(False)
         tb.setToolButtonStyle(Qt.ToolButtonTextOnly)
+        tb.setStyleSheet("QToolButton:checked{background-color:#555}")
         for k in ("help", "open", "view", "slide", "cmp", "edit", "del", "prefs"):
             tb.addAction(self.act[k])
         tb.addSeparator()
@@ -1271,13 +1274,12 @@ class Main(QMainWindow):
         self.list.clearSelection()
         self.list.setCurrentRow(self.nd + r)
 
-    # Teljes képernyőre váltáskor az előnézet kitölti az ablakot.
+    # A teljes képernyő gomb állapotának frissítése.
     def changeEvent(self, e):
         if e.type() == QEvent.WindowStateChange:
             now = self.isFullScreen()
-            if now != self._full:          # teljes képernyőre váltáskor az előnézet kitölti az ablakot
-                self._full = now
-                self.set_pmax(now)
+            if hasattr(self, "act") and "full" in self.act:
+                self.act["full"].setChecked(now)
         super().changeEvent(e)
 
     # Teljes ablakos előnézetben a nyílbillentyűk/Space/Backspace lapoznak.
@@ -1961,7 +1963,7 @@ class Main(QMainWindow):
         dialog.setWindowTitle("Súgó")
         layout = QVBoxLayout(dialog)
         text = QLabel(
-            "<h2>PicView</h2>"
+            "<h2>PicView v1.1</h2>"
             "<p>Válasszon mappát a képek böngészéséhez. Az indexképre kattintva "
             "megjelenik az előnézet; Enterrel vagy dupla kattintással a Nézegető nyitható meg. "
             "A teljes ablakos előnézetben a képek a nyílbillentyűkkel is lapozhatók.</p>"
